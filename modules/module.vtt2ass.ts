@@ -451,11 +451,12 @@ function convertLine(css: Record<string, string>, l: Record<any, any>) {
 	} else if (l.time.ext?.line !== undefined && type == 'caption') {
 		const PosY = lineToY(parseInt(l.time.ext.line));
 		txt.text = `{\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
-	} else if (l.time.ext?.line !== undefined && parseInt(l.time.ext.line) >= 0 && parseInt(l.time.ext.line) < 50) {
-		// Cue placed in the top half (e.g. HIDIVE location captions and title cards with line:24%).
-		// Without this the position was dropped and the text was drawn at the bottom over the dialogue.
+	} else if (l.time.ext?.line !== undefined && parseInt(l.time.ext.line) >= 0) {
+		// Honor the line percentage at any height (e.g. HIDIVE title cards with line:24%, or signs
+		// with line:81% that sit above on-screen text burned into the video). Without this the
+		// position was dropped and the text was drawn at the default bottom.
 		// WebVTT puts the top of the cue at the line value, so anchor at top center.
-		const PosY = (720 / 100) * parseInt(l.time.ext.line);
+		const PosY = lineToY(parseInt(l.time.ext.line));
 		txt.text = `{\\an8\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
 	} else {
 		const indregx = txt.style.match(/(.*)_(\d+)$/);

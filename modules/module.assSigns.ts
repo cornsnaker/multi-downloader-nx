@@ -58,7 +58,14 @@ export function findSigns(ass: string): SignsResult {
 	});
 	if (main && main.align.trim() !== '2' && dialogueStyle) signStyles.push(dialogueStyle);
 
-	const isSignText = (text: string) => /\\(pos|move)\(/.test(text) || /\\an[13-9]/.test(text);
+	// \pos is now emitted for every cue with a WebVTT line percentage (faithful positioning),
+	// so it only marks a sign when the cue sits in the top half, away from the dialogue band;
+	// \move and side alignments are still sign evidence on their own.
+	const posMatch = (text: string) => {
+		const m = text.match(/\\pos\(([\d.]+),/);
+		return m !== null && parseFloat(m[1]) <= 360;
+	};
+	const isSignText = (text: string) => /\\move\(/.test(text) || /\\an[1345679]/.test(text) || posMatch(text);
 
 	let count = 0;
 	const signLines: string[] = [];

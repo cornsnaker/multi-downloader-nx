@@ -22,6 +22,7 @@ const fontSubstitutes: Record<string, keyof typeof fontFamilies> = {
 	helvetica: 'Arial',
 	'helvetica neue': 'Arial',
 	'aldine721 bt': 'Times New Roman',
+	garamond: 'Times New Roman',
 	'aldine 721': 'Times New Roman',
 	bembo: 'Times New Roman',
 	'sans-serif': 'Arial',
