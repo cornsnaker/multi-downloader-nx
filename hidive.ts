@@ -1202,13 +1202,10 @@ export default class Hidive implements ServiceClass {
 										scaledBorderAndShadow: options.scaledBorderAndShadow
 									});
 								}
-								if (!options.noFontSubstitute) {
-									// Fonts like "Swis721 BT" are not downloadable; swap them for a close match unless the user supplied them
-									sBody = substituteMissingFonts(sBody, this.cfg.dir.fonts);
-								}
 								sxData.title = subLang.language ?? subLang.name;
-								sxData.fonts = fontsData.assFonts(sBody) as Font[];
-								// Find sign / on-screen text lines (tagged with Name "Sign") for a separate signs track
+								// Find sign / on-screen text lines (tagged with Name "Sign") for a separate signs track.
+								// This has to run before the font substitution below: styles that differ only by a font that
+								// gets substituted (e.g. Garamond -> Arial for Q0 on HIDIVE) would otherwise look identical to dialogue.
 								const signs = findSigns(sBody);
 								sBody = signs.ass;
 								if (signs.count > 0) {
@@ -1219,6 +1216,14 @@ export default class Hidive implements ServiceClass {
 								} else {
 									console.info('Signs: no sign lines found');
 								}
+								if (!options.noFontSubstitute) {
+									// Fonts like "Swis721 BT" are not downloadable; swap them for a close match unless the user supplied them
+									sBody = substituteMissingFonts(sBody, this.cfg.dir.fonts);
+									if (signsAss) {
+										signsAss = substituteMissingFonts(signsAss, this.cfg.dir.fonts);
+									}
+								}
+								sxData.fonts = fontsData.assFonts(sBody) as Font[];
 								console.info(`Subtitle converted: ${sxData.file}`);
 							} else {
 								// Yeah, whatever
