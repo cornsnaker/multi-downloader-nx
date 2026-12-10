@@ -455,9 +455,10 @@ function convertLine(css: Record<string, string>, l: Record<any, any>) {
 		// Honor the line percentage at any height (e.g. HIDIVE title cards with line:24%, or signs
 		// with line:81% that sit above on-screen text burned into the video). Without this the
 		// position was dropped and the text was drawn at the default bottom.
-		// WebVTT puts the top of the cue at the line value, so anchor at top center.
+		// WebVTT centers the cue box on the line value, so anchor at middle center: anchoring the
+		// top there drew signs one line lower and straight onto text burned into the video.
 		const PosY = lineToY(parseInt(l.time.ext.line));
-		txt.text = `{\\an8\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
+		txt.text = `{\\an5\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
 	} else {
 		const indregx = txt.style.match(/(.*)_(\d+)$/);
 		if (indregx !== null) {

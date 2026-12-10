@@ -65,7 +65,9 @@ export function findSigns(ass: string): SignsResult {
 		const m = text.match(/\\pos\(([\d.]+),/);
 		return m !== null && parseFloat(m[1]) <= 360;
 	};
-	const isSignText = (text: string) => /\\move\(/.test(text) || /\\an[1345679]/.test(text) || posMatch(text);
+	// \an5 is the converter's own middle anchor for a line: percentage, used by dialogue too,
+	// so it is not sign evidence on its own.
+	const isSignText = (text: string) => /\\move\(/.test(text) || /\\an[134679]/.test(text) || posMatch(text);
 
 	let count = 0;
 	const signLines: string[] = [];
