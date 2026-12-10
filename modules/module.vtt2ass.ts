@@ -431,22 +431,32 @@ function convertLine(css: Record<string, string>, l: Record<any, any>) {
 	const txt = convertText(l.text);
 	let type = txt.style.match(/Caption/i) ? 'caption' : txt.style.match(/SongCap/i) ? 'song_cap' : 'subtitle';
 	type = type == 'caption' && l.time.ext?.position !== undefined ? 'capt_pos' : type;
-	if (l.time.ext?.align === 'left') {
+	if (l.time.ext?.align === 'left' || l.time.ext?.align === 'start') {
 		txt.text = `{\\an7}${txt.text}`;
+	} else if (l.time.ext?.align === 'right' || l.time.ext?.align === 'end') {
+		txt.text = `{\\an9}${txt.text}`;
 	}
 	let ind = '',
 		subInd = 1;
 	const sMinus = 0; // (19.2 * 2);
+	// WebVTT line is a percentage from the top; negative values count from the bottom.
+	// Clamped into the 720p frame, so line:-1 stays visible instead of landing below it.
+	const lineToY = (line: number) => Math.min(720, Math.max(0, (720 / 100) * (line < 0 ? 100 + line : line)));
 	if (l.time.ext?.position !== undefined) {
 		const pos = parseInt(l.time.ext.position);
 		const PosX = pos < 0 ? (1280 / 100) * (100 - pos) : ((1280 - sMinus) / 100) * pos;
-		const line = parseInt(l.time.ext.line) || 0;
-		const PosY = line < 0 ? (720 / 100) * (100 - line) : ((720 - sMinus) / 100) * line;
+		// A position without a line is bottom-anchored like dialogue (MarginV 46), not pinned to y=0.
+		const PosY = l.time.ext.line === undefined ? 720 - 46 : lineToY(parseInt(l.time.ext.line));
 		txt.text = `{\\pos(${parseFloat(PosX.toFixed(3))},${parseFloat(PosY.toFixed(3))})}${txt.text}`;
 	} else if (l.time.ext?.line !== undefined && type == 'caption') {
-		const line = parseInt(l.time.ext.line);
-		const PosY = line < 0 ? (720 / 100) * (100 - line) : ((720 - sMinus) / 100) * line;
+		const PosY = lineToY(parseInt(l.time.ext.line));
 		txt.text = `{\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
+	} else if (l.time.ext?.line !== undefined && parseInt(l.time.ext.line) >= 0 && parseInt(l.time.ext.line) < 50) {
+		// Cue placed in the top half (e.g. HIDIVE location captions and title cards with line:24%).
+		// Without this the position was dropped and the text was drawn at the bottom over the dialogue.
+		// WebVTT puts the top of the cue at the line value, so anchor at top center.
+		const PosY = (720 / 100) * parseInt(l.time.ext.line);
+		txt.text = `{\\an8\\pos(640,${parseFloat(PosY.toFixed(3))})}${txt.text}`;
 	} else {
 		const indregx = txt.style.match(/(.*)_(\d+)$/);
 		if (indregx !== null) {
