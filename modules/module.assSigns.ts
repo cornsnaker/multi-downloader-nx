@@ -3,6 +3,8 @@
  *
  * HIDIVE puts dialogue and signs in one subtitle file. A line is treated as a sign when
  * - it is positioned or moved ({\pos}, {\move}) or aligned somewhere else than bottom center ({\an1-9} except 2), or
+ * - its style is a caption/song style (Caption*, Song* - HIDIVE's own marker for on-screen
+ *   text, while Subtitle* is dialogue), or
  * - its style uses a different font, font size or alignment than the main dialogue style
  *   (the style used by most lines). Bold / italic / colour differences alone do not count,
  *   since those are used for normal dialogue (thoughts, off-screen voices, ...).
@@ -44,14 +46,28 @@ export function findSigns(ass: string): SignsResult {
 
 	const dialogueStyle = Object.entries(usage).sort((a, b) => b[1] - a[1])[0]?.[0];
 	const main = dialogueStyle ? styles[dialogueStyle] : undefined;
+	// HIDIVE names its on-screen text Caption-* / SongCap-* and its dialogue Subtitle-*, even when
+	// both end up with the same font, size and alignment (they often do), so the class name decides too.
+	const isSignStyleName = (name: string) => /^(Caption|Song)/i.test(name) && !/^Subtitle/i.test(name);
 	const signStyles = Object.keys(usage).filter((name) => {
+		if (name === dialogueStyle) return false;
+		if (isSignStyleName(name)) return true;
 		const s = styles[name];
-		if (!s || !main || name === dialogueStyle) return false;
+		if (!s || !main) return false;
 		return signature(s) !== signature(main) || s.align.trim() !== '2';
 	});
 	if (main && main.align.trim() !== '2' && dialogueStyle) signStyles.push(dialogueStyle);
 
-	const isSignText = (text: string) => /\\(pos|move)\(/.test(text) || /\\an[13-9]/.test(text);
+	// \pos is now emitted for every cue with a WebVTT line percentage (faithful positioning),
+	// so it only marks a sign when the cue sits in the top half, away from the dialogue band;
+	// \move and side alignments are still sign evidence on their own.
+	const posMatch = (text: string) => {
+		const m = text.match(/\\pos\(([\d.]+),/);
+		return m !== null && parseFloat(m[1]) <= 360;
+	};
+	// \an5 is the converter's own middle anchor for a line: percentage, used by dialogue too,
+	// so it is not sign evidence on its own.
+	const isSignText = (text: string) => /\\move\(/.test(text) || /\\an[134679]/.test(text) || posMatch(text);
 
 	let count = 0;
 	const signLines: string[] = [];
